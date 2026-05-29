@@ -1,0 +1,1570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NOHD-KPI 日报生成器</title>
+  <style>
+    :root {
+      --bg: #eef3ff;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #e8efff;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --border: #d0d5dd;
+      --warn: #fff7d6;
+      --shadow: 0 18px 45px rgba(30, 64, 175, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.18), transparent 30%),
+        radial-gradient(circle at 88% 0%, rgba(14, 165, 233, 0.16), transparent 28%),
+        linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      width: 260px;
+      height: 260px;
+      border-radius: 999px;
+      filter: blur(8px);
+      opacity: 0.42;
+      pointer-events: none;
+      animation: floatBlob 8s ease-in-out infinite;
+    }
+
+    body::before {
+      left: -70px;
+      bottom: 10%;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.22), transparent 68%);
+    }
+
+    body::after {
+      right: -90px;
+      bottom: 22%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.2), transparent 68%);
+      animation-delay: -3s;
+    }
+
+    @keyframes floatBlob {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(18px, -18px, 0) scale(1.06);
+      }
+    }
+
+    header {
+      padding: 28px 32px 10px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 26px 30px;
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      border-radius: 24px;
+      background:
+        linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(14, 165, 233, 0.86)),
+        #2563eb;
+      box-shadow: var(--shadow);
+      color: #fff;
+      isolation: isolate;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -90px;
+      top: -120px;
+      width: 300px;
+      height: 300px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(90deg, transparent, #000 18%, #000 78%, transparent);
+      opacity: 0.5;
+    }
+
+    .hero-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-icon svg {
+      width: 27px;
+      height: 27px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      position: relative;
+      z-index: 1;
+      margin-top: 10px;
+      max-width: 780px;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 14px;
+    }
+
+    .hero-badges {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .hero-badge {
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(360px, 46%) 1fr;
+      gap: 22px;
+      max-width: 1544px;
+      margin: 0 auto;
+      padding: 20px 32px 36px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(37, 99, 235, 0.28);
+      box-shadow: 0 24px 55px rgba(30, 64, 175, 0.16);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      font-weight: 700;
+    }
+
+    .card-title > span:first-child {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+    }
+
+    .card-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+      color: #fff;
+    }
+
+    .card-icon svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-body {
+      padding: 18px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 520px;
+      resize: vertical;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      border-radius: 16px;
+      padding: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      font-family: Consolas, "Microsoft YaHei", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      outline: none;
+      white-space: pre;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .hint {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #fff8df, #fffdf4);
+      border: 1px solid #f4d675;
+      border-radius: 14px;
+      color: #6f4d00;
+      font-size: 13px;
+    }
+
+    .hint::before {
+      content: "i";
+      display: inline-grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      font-family: Arial, sans-serif;
+    }
+
+    .template-picker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border: 1px solid rgba(148, 163, 184, 0.36);
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f8fbff, #eef5ff);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .template-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .template-label svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .template-picker select {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .template-picker select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .data-form {
+      display: none;
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.36);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fbfdff 0%, #f6f9ff 100%);
+    }
+
+    .data-form.active {
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .form-row input,
+    .form-row textarea {
+      min-height: auto;
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      font-weight: 400;
+      background: #fff;
+      outline: none;
+      white-space: pre-wrap;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .form-row textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+
+    .form-row input:focus,
+    .form-row textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 18px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), #0ea5e9);
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.22);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    button svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, var(--primary-dark), #0284c7);
+      box-shadow: 0 14px 24px rgba(37, 99, 235, 0.28);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.18);
+    }
+
+    .ripple {
+      position: absolute;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.55);
+      transform: scale(0);
+      pointer-events: none;
+      animation: ripple 0.58s ease-out forwards;
+    }
+
+    @keyframes ripple {
+      to {
+        transform: scale(3.2);
+        opacity: 0;
+      }
+    }
+
+    button.secondary {
+      color: #1e3a8a;
+      background: var(--primary-soft);
+      box-shadow: none;
+    }
+
+    button.secondary:hover {
+      background: #dbe7ff;
+      box-shadow: none;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      margin-top: 12px;
+      padding-left: 2px;
+      color: #475467;
+      font-size: 13px;
+    }
+
+    .status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+    }
+
+    #output {
+      min-height: 640px;
+      white-space: pre-wrap;
+    }
+
+    .report-box {
+      width: 100%;
+      min-height: 640px;
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      border-radius: 16px;
+      padding: 18px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 255, 0.94)),
+        repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(148, 163, 184, 0.08) 28px);
+      overflow: auto;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .report-box:hover {
+      border-color: rgba(37, 99, 235, 0.35);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 4px rgba(37, 99, 235, 0.06);
+    }
+
+    .quick-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .quick-step {
+      padding: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff, #f8fbff);
+      color: #344054;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .quick-step strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--primary);
+      font-size: 13px;
+    }
+
+    .report-line {
+      min-height: 1.65em;
+    }
+
+    .report-bold {
+      font-weight: 700;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 12px 16px 24px;
+      }
+
+      header {
+        padding: 20px 16px 8px;
+      }
+
+      .hero {
+        padding: 22px 20px;
+        border-radius: 20px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .quick-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .template-picker,
+      .form-row {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+
+      .template-picker {
+        display: grid;
+      }
+
+      .actions button {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <div class="hero-title">
+        <span class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 19V5" />
+            <path d="M4 19h16" />
+            <path d="M8 15l3-4 3 2 5-7" />
+            <path d="M18 6h2v2" />
+          </svg>
+        </span>
+        <h1>NOHD-KPI 日报生成器</h1>
+      </div>
+      <div class="sub">支持卡车 NOHD、轿车 NOHD、轿车 NOCD 和数据分析日报。本地运行，不上传数据。</div>
+      <div class="hero-badges">
+        <span class="hero-badge">两列粘贴自动排版</span>
+        <span class="hero-badge">多模板切换</span>
+        <span class="hero-badge">一键复制富文本</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-title">
+        <span>
+          <span class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3v12" />
+              <path d="M7 10l5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+          </span>
+          输入区
+        </span>
+        <span class="small">从 Excel/导出表复制后直接粘贴</span>
+      </div>
+      <div class="card-body">
+        <div class="hint">
+          粘贴格式：可直接粘贴完整执行记录表；也可只粘贴“计算结果 + 导出的remark”两列。中间公式列会自动忽略，remark 多行可识别。
+        </div>
+        <div class="quick-steps">
+          <div class="quick-step"><strong>01 选模板</strong>选择卡车/轿车/数据日报</div>
+          <div class="quick-step"><strong>02 粘数据</strong>粘贴两列或填写表单</div>
+          <div class="quick-step"><strong>03 复制</strong>一键复制到飞书</div>
+        </div>
+        <label class="template-picker">
+          <span class="template-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16" />
+              <path d="M4 12h16" />
+              <path d="M4 18h10" />
+            </svg>
+            日报模板
+          </span>
+          <select id="templateSelect">
+            <option value="truck">卡车 NOHD 日报模板</option>
+            <option value="car">轿车 NOHD 日报模板</option>
+            <option value="carNocd">轿车 NOCD 日报模板</option>
+            <option value="dataAnalysis">数据分析日报模板</option>
+          </select>
+        </label>
+        <div id="dataAnalysisForm" class="data-form">
+          <div class="form-row">
+            <label for="analysisDate">几号</label>
+            <input id="analysisDate" type="text" placeholder="例如：5.19 或 5月19日" />
+          </div>
+          <div class="form-row">
+            <label for="analysisProject">项目名</label>
+            <input id="analysisProject" type="text" placeholder="例如：THOR" />
+          </div>
+          <div class="form-row">
+            <label for="analysisVehicles">城市和车辆</label>
+            <textarea id="analysisVehicles" placeholder="例如：深圳（HS6-18）、广州（HS6-37）、武汉（HS6-4）"></textarea>
+          </div>
+          <div class="form-row">
+            <label for="analysisTags">tag类型</label>
+            <input id="analysisTags" type="text" value="安全接管tag、效率接管tag、领航接管tag、违规接管tag" />
+          </div>
+        </div>
+        <textarea id="input" placeholder="在这里粘贴两列数据，例如：
+计算结果	导出的remark
+5次/385km	&quot;121006 【导航变道】 【危险变道接管】 直道场景，向左沿导航变道，左侧有车辆，危险变道，驾驶员接管
+151508 【导航变道】 【危险变道接管】 匝道合流场景，左侧有来车，本车向左危险合流，有碰撞风险，驾驶员接管&quot;
+0次/385km	/"></textarea>
+        <div class="actions">
+          <button id="generateBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M13 6l6 6-6 6" />
+            </svg>
+            生成日报
+          </button>
+          <button id="copyBtn" type="button" class="secondary">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 8h10v12H8z" />
+              <path d="M6 16H4V4h10v2" />
+            </svg>
+            复制日报
+          </button>
+          <button id="clearBtn" type="button" class="secondary">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M6 7l1 14h10l1-14" />
+              <path d="M9 7V4h6v3" />
+            </svg>
+            清空
+          </button>
+        </div>
+        <div id="status" class="status"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>
+          <span class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 3h7l5 5v13H7z" />
+              <path d="M14 3v6h5" />
+              <path d="M10 13h6" />
+              <path d="M10 17h4" />
+            </svg>
+          </span>
+          日报结果
+        </span>
+        <span class="small">生成后可直接复制到日报</span>
+      </div>
+      <div class="card-body">
+        <div id="output" class="report-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const templates = {
+      truck: {
+        title: "一、NOHD-KPI测试",
+        topMetrics: [
+          { label: "安全类接管", index: 1 },
+          {
+            label: "领航走错路接管",
+            index: 9,
+            searchAll: true,
+            include: "错过路口|错过匝道口|错过匝道|错过.*路口|错过.*匝道|偏航"
+          },
+          {
+            label: "违反交规接管",
+            index: 12,
+            searchAll: true,
+            include: "超速违规接管|车道违规接管|压实线|导流线|应急车道|审道违规|违规接管|闯红灯"
+          },
+          {
+            label: "行驶效率接管",
+            index: 15,
+            searchAll: true,
+            include: "低速效率接管|低效效率接管|不超车且接管|不绕行效率|效率接管（包括纵向OV）"
+          },
+          { label: "下匝道成功率", index: 16 },
+          { label: "汇入主路成功率", index: 17 },
+          { label: "匝道通过率", index: 18 }
+        ],
+        groupedSections: [
+          {
+            label: "横向主要问题",
+            metrics: [
+              { label: "领航多余变道", index: 19 },
+              { label: "超车变道应对成功率", index: 22 },
+              { label: "超车变道误触发率", index: 23 },
+              { label: "施工变道应对成功率", index: 24 },
+              { label: "变道成功率", index: 26 },
+              { label: "变道回折概率", index: 27 },
+              { label: "变道犹豫", index: 28 },
+              { label: "高速侧偏成功率", index: 29 },
+              { label: "侧偏-前方障碍物成功率", index: 30 },
+              { label: "侧偏-后方大车成功率", index: 31 },
+              { label: "误侧偏概率", index: 32 },
+              { label: "绕行成功率", index: 33 },
+              { label: "车道居中性（轻微）", index: 38 },
+              { label: "车道居中性（严重）", index: 41 },
+              { label: "窜道概率", index: 44 }
+            ]
+          },
+          {
+            label: "纵向主要问题",
+            metrics: [
+              { label: "调速合理性", index: 35 },
+              { label: "误刹车概率（重刹）", index: 36 },
+              { label: "误刹车概率（轻刹）", index: 37 }
+            ]
+          },
+          {
+            label: "其它主要问题",
+            metrics: [
+              { label: "其他-体验", index: 51 },
+              { label: "其他-稳定性", index: 52 },
+              { label: "其他-异常降级", index: 53 },
+              { label: "其他-交互", index: 54 },
+              { label: "其他-逻辑", index: 55 }
+            ]
+          }
+        ]
+      },
+      car: {
+        title: "四大专题",
+        topMetrics: [
+          { label: "安全类接管", index: 1 },
+          { label: "行驶效率接管", index: 16 },
+          { label: "领航走错路接管", index: 9 },
+          { label: "违反交规接管", index: 12 },
+          { label: "下匝道成功率", index: 17 },
+          { label: "汇入主路成功率", index: 18 },
+          { label: "匝道通过率", index: 19 },
+          { label: "高速收费站通行成功率", index: 38 },
+          { label: "高速收费站前广场车道选择成功率", index: 39 },
+          { label: "高速收费站车道通行成功率", index: 40 },
+          { label: "高速收费站后广场选路成功率", index: 41 },
+          { label: "高速收费站降级率", index: 42 }
+        ],
+        groupedSections: [
+          {
+            label: "纵向主要问题",
+            metrics: [
+              { label: "调速合理性", index: 32 },
+              { label: "误刹车概率（重刹）", index: 33 },
+              { label: "误刹车概率（轻刹）", index: 34 }
+            ]
+          },
+          {
+            label: "横向主要问题",
+            metrics: [
+              { label: "领航多余变道", index: 20 },
+              { label: "多余/来回变道率", index: 21 },
+              { label: "低效选道率", index: 22 },
+              { label: "超车变道应对成功率", index: 23 },
+              { label: "超车变道误触发率", index: 24 },
+              { label: "施工变道应对成功率", index: 25 },
+              { label: "施工变道误触发率", index: 26 },
+              { label: "变道成功率", index: 27 },
+              { label: "变道犹豫/回折概率", index: 28 },
+              { label: "高速侧偏成功率", index: 29 },
+              { label: "绕行成功率", index: 30 },
+              { label: "误绕行/窜道概率", index: 31 },
+              { label: "车道居中性", index: 35 },
+              { label: "车道居中性 - 直道", index: 36 },
+              { label: "车道居中性 - 弯道", index: 37 }
+            ]
+          },
+          {
+            label: "其它主要问题",
+            metrics: [
+              { label: "其他-体验", index: 43 },
+              { label: "其他-稳定性", index: 44 },
+              { label: "其他-交互", index: 45 },
+              { label: "其他-逻辑", index: 46 }
+            ]
+          }
+        ]
+      },
+      carNocd: {
+        title: "四大专题",
+        topMetrics: [
+          { label: "安全类接管", index: 1 },
+          { label: "违反交规接管", index: 15 },
+          { label: "违规闯红灯", index: 19 },
+          { label: "行驶效率接管", index: 20 },
+          { label: "领航走错路接管", index: 12 },
+          { label: "红绿灯应对成功率", index: 33 },
+          { label: "红灯应对成功率", index: 34 },
+          { label: "绿灯应对成功率", index: 35 },
+          { label: "变灯应对成功率", index: 36 },
+          { label: "常闪应对成功率", index: 37 },
+          { label: "未启用的红绿灯应对成功率", index: 38 },
+          { label: "红绿灯应对体验不佳率", index: 39 },
+          { label: "路口通行成功率", index: 40 },
+          { label: "直行路口通过率", index: 41 },
+          { label: "有保护左转路口通过率", index: 42 },
+          { label: "有保护右转路口通过率", index: 43 },
+          { label: "无保护左转路口通过率", index: 44 },
+          { label: "无保护右转路口通过率", index: 45 },
+          { label: "不礼让行人概率", index: 46 }
+        ],
+        groupedSections: [
+          {
+            label: "纵向主要问题",
+            metrics: [
+              { label: "调速合理性", index: 47 },
+              { label: "误刹车概率（重刹）", index: 48 },
+              { label: "误刹车概率（轻刹）", index: 49 }
+            ]
+          },
+          {
+            label: "横向主要问题",
+            metrics: [
+              { label: "领航多余变道", index: 21 },
+              { label: "多余/来回变道率", index: 22 },
+              { label: "低效选道率", index: 23 },
+              { label: "超车变道误触发率", index: 24 },
+              { label: "施工变道应对成功率", index: 25 },
+              { label: "超车变道应对成功率", index: 26 },
+              { label: "施工变道误触发率", index: 27 },
+              { label: "特殊车道应对失败率", index: 28 },
+              { label: "变道成功率", index: 29 },
+              { label: "变道犹豫/回折概率", index: 30 },
+              { label: "绕行成功率", index: 31 },
+              { label: "误绕行/窜道概率", index: 32 },
+              { label: "车道居中性", index: 50 },
+              { label: "车道居中性 - 直道", index: 51 },
+              { label: "车道居中性 - 弯道", index: 52 },
+              { label: "环岛通行成功率", index: 53 },
+              { label: "掉头成功率", index: 54 },
+              { label: "左转待转区通行成功率", index: 55 },
+              { label: "减速带缓行成功率", index: 56 }
+            ]
+          },
+          {
+            label: "其它主要问题",
+            metrics: [
+              { label: "其他-体验", index: 57 },
+              { label: "其他-稳定性", index: 58 },
+              { label: "其他-交互", index: 59 },
+              { label: "其他-逻辑", index: 60 }
+            ]
+          }
+        ]
+      },
+      dataAnalysis: {
+        type: "dataAnalysis",
+        title: "数据分析日报"
+      }
+    };
+
+    const inputEl = document.getElementById("input");
+    const outputEl = document.getElementById("output");
+    const statusEl = document.getElementById("status");
+    const templateSelectEl = document.getElementById("templateSelect");
+    const dataAnalysisFormEl = document.getElementById("dataAnalysisForm");
+    const analysisDateEl = document.getElementById("analysisDate");
+    const analysisProjectEl = document.getElementById("analysisProject");
+    const analysisVehiclesEl = document.getElementById("analysisVehicles");
+    const analysisTagsEl = document.getElementById("analysisTags");
+    let currentReportLines = [];
+
+    function parseDelimited(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+
+      for (let i = 0; i < normalized.length; i++) {
+        const ch = normalized[i];
+        const next = normalized[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cell += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+          continue;
+        }
+
+        if (!inQuotes && ch === "\t") {
+          row.push(cell);
+          cell = "";
+          continue;
+        }
+
+        if (!inQuotes && ch === "\n") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+          continue;
+        }
+
+        cell += ch;
+      }
+
+      row.push(cell);
+      rows.push(row);
+
+      return rows
+        .map(cols => cols.map(col => cleanCell(col || "")))
+        .filter(cols => cols.some(col => col !== ""));
+    }
+
+    function cleanCell(value) {
+      return String(value)
+        .replace(/^\uFEFF/, "")
+        .replace(/^"|"$/g, "")
+        .trim();
+    }
+
+    function stripHeader(rows) {
+      if (!rows.length) return rows;
+      const first = rows[0].join("");
+      if (/计算结果|进入计算接管|remark|测试标题|KPI指标描述/i.test(first)) {
+        return rows.slice(1);
+      }
+      return rows;
+    }
+
+    function normalizeResult(value) {
+      const text = cleanCell(value);
+      if (text === "-1/-1=100.00%") return "/";
+      return text || "/";
+    }
+
+    function isMetricResult(value) {
+      const text = cleanCell(value);
+      return /^(\d+次\/\d+km|\d+\/\d+=\d+(?:\.\d+)?%|-?\d+\/-?\d+=\d+(?:\.\d+)?%|\/)$/.test(text);
+    }
+
+    function extractKpiRows(rawRows) {
+      return rawRows
+        .map(cols => {
+          const resultIndex = cols.findIndex(isMetricResult);
+          if (resultIndex < 0) return null;
+
+          const result = cols[resultIndex];
+          const remarkCandidates = cols.slice(resultIndex + 1).filter(Boolean);
+          const remark = remarkCandidates.length ? remarkCandidates[remarkCandidates.length - 1] : "/";
+          return [result, remark];
+        })
+        .filter(Boolean);
+    }
+
+    function findField(rawRows, label) {
+      for (const cols of rawRows) {
+        const idx = cols.findIndex(col => col.includes(label));
+        if (idx >= 0) {
+          const sameCell = cols[idx].replace(label, "").replace(/[：:]/, "").trim();
+          if (sameCell) return sameCell;
+
+          for (let i = idx + 1; i < cols.length; i++) {
+            if (cols[i]) return cols[i];
+          }
+        }
+      }
+      return "";
+    }
+
+    function allInputText(rawRows) {
+      return rawRows.map(cols => cols.join("\n")).join("\n");
+    }
+
+    function formatVehicle(value) {
+      const text = cleanCell(value);
+      const match = text.match(/^([A-Za-z]+)-?(\d+)$/);
+      return match ? `${match[1].toUpperCase()}-${match[2]}` : text;
+    }
+
+    function formatDate(value) {
+      const text = cleanCell(value);
+      const match = text.match(/^(\d{4})(\d{2})(\d{2})$/);
+      if (!match) return text;
+      return `${match[1]}年${Number(match[2])}月${Number(match[3])}日`;
+    }
+
+    function shiftTime(value) {
+      const text = cleanCell(value);
+      if (/白班/.test(text)) return "14：00-22：00";
+      if (/晚班|夜班/.test(text)) return "22：00-06：00";
+      return "";
+    }
+
+    function formatWeather(value) {
+      return cleanCell(value).replace(/天$/, "");
+    }
+
+    function extractBetween(text, pattern) {
+      const match = text.match(pattern);
+      return match ? cleanCell(match[1]) : "";
+    }
+
+    function buildExecutionInfo(rawRows) {
+      const version = findField(rawRows, "测试版本");
+      const apk = findField(rawRows, "测试底软版本、车机版本") || findField(rawRows, "车机版本");
+      const vehicle = formatVehicle(findField(rawRows, "测试车辆"));
+      const date = formatDate(findField(rawRows, "测试日期"));
+      const shift = shiftTime(findField(rawRows, "测试班次"));
+      const city = findField(rawRows, "测试城市");
+      const weather = formatWeather(findField(rawRows, "天气情况"));
+      const fuel = findField(rawRows, "百公里汽耗");
+      const text = allInputText(rawRows);
+      const dataPath = extractBetween(text, /【数据路径】[:：]\s*([^\n]+)/);
+      const tte = extractBetween(text, /【自动化报告】[:：]\s*([^\n]+)/);
+
+      if (!version && !apk && !vehicle && !date && !city && !dataPath && !tte) {
+        return [];
+      }
+
+      const dateText = [date, shift].filter(Boolean).join("   ");
+      return [
+        { text: `【测试版本】${version}`, bold: false, plain: true },
+        { text: `apk:${apk}`, bold: false, plain: true },
+        { text: "【测试功能】NOHD KPI", bold: false, plain: true },
+        { text: `【测试车辆】${vehicle}`, bold: false, plain: true },
+        { text: `【测试日期】${dateText}`, bold: false, plain: true },
+        { text: `【测试地点】${city}`, bold: false, plain: true },
+        { text: `【测试天气】${weather}`, bold: false, plain: true },
+        { text: "【交通状况】整体路线畅通，无拥堵情况", bold: false, plain: true },
+        { text: `【测试数据】${dataPath}`, bold: false, plain: true },
+        { text: "【执行记录表】【执行记录】【重卡SAG】行车平台性能指标", bold: false, plain: true },
+        { text: `【TTE行程单链接】 ${tte}`, bold: false, plain: true },
+        { text: `【百公里汽耗】${fuel}`, bold: false, plain: true },
+        { text: "【测试路线】", bold: false, plain: true },
+        { text: "", bold: false, plain: true }
+      ];
+    }
+
+    function splitRemark(value) {
+      const text = cleanCell(value);
+      if (!text || text === "/") return [];
+      return text
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+    }
+
+    function mileageFromResult(value) {
+      const match = String(value || "").match(/\/\s*([^/]+)$/);
+      return match ? match[1].trim() : "";
+    }
+
+    function countResultFromDetails(details, sourceResult) {
+      const mileage = mileageFromResult(sourceResult);
+      return mileage ? `${details.length}次/${mileage}` : `${details.length}次`;
+    }
+
+    function firstMileageResult(rows) {
+      const row = rows.find(item => mileageFromResult(item[0]));
+      return row ? row[0] : "";
+    }
+
+    function alphaMarker(index) {
+      let n = index + 1;
+      let text = "";
+      while (n > 0) {
+        n--;
+        text = String.fromCharCode(97 + (n % 26)) + text;
+        n = Math.floor(n / 26);
+      }
+      return text;
+    }
+
+    function romanMarker(index) {
+      const values = [
+        [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"],
+        [100, "c"], [90, "xc"], [50, "l"], [40, "xl"],
+        [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]
+      ];
+      let n = index + 1;
+      let text = "";
+      for (const [value, symbol] of values) {
+        while (n >= value) {
+          text += symbol;
+          n -= value;
+        }
+      }
+      return text;
+    }
+
+    function metricParts(rows, item) {
+      if (item.searchAll && item.include) {
+        const includeRe = new RegExp(item.include);
+        const seen = new Set();
+        const filteredDetails = [];
+
+        rows.forEach(row => {
+          splitRemark(row[1]).forEach(line => {
+            if (includeRe.test(line) && !seen.has(line)) {
+              seen.add(line);
+              filteredDetails.push(line);
+            }
+          });
+        });
+
+        if (filteredDetails.length > 0) {
+          return {
+            line: `${item.label}：${countResultFromDetails(filteredDetails, firstMileageResult(rows))}`,
+            details: filteredDetails
+          };
+        }
+      }
+
+      if (item.sourceIndex && item.include) {
+        const sourceRow = rows[item.sourceIndex - 1] || ["", ""];
+        const includeRe = new RegExp(item.include);
+        const filteredDetails = splitRemark(sourceRow[1]).filter(line => includeRe.test(line));
+
+        if (filteredDetails.length > 0) {
+          return {
+            line: `${item.label}：${countResultFromDetails(filteredDetails, sourceRow[0])}`,
+            details: filteredDetails
+          };
+        }
+      }
+
+      const row = rows[item.index - 1] || ["", ""];
+      return {
+        line: `${item.label}：${normalizeResult(row[0])}`,
+        details: splitRemark(row[1])
+      };
+    }
+
+    function pushLine(lines, text, bold = false) {
+      lines.push({ text, bold });
+    }
+
+    function pushTopMetric(lines, rows, item, number) {
+      const metric = metricParts(rows, item);
+      pushLine(lines, `${number}. ${metric.line}`, true);
+      metric.details.forEach((detail, detailIndex) => {
+        pushLine(lines, `   ${alphaMarker(detailIndex)}. ${detail}`);
+      });
+    }
+
+    function pushGroupedMetric(lines, rows, item, metricIndex) {
+      const metric = metricParts(rows, item);
+      pushLine(lines, `   ${alphaMarker(metricIndex)}. ${metric.line}`, true);
+      metric.details.forEach((detail, detailIndex) => {
+        pushLine(lines, `      ${romanMarker(detailIndex)}. ${detail}`);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function lineFormat(line) {
+      const rawText = String(line.text || "");
+      const leadingSpaces = (rawText.match(/^ */) || [""])[0].length;
+      const level = leadingSpaces >= 6 ? 2 : leadingSpaces >= 3 ? 1 : 0;
+      return {
+        level,
+        text: rawText.trim()
+      };
+    }
+
+    function linesToPlainText(lines) {
+      return lines.map(line => line.text).join("\n").trim();
+    }
+
+    function linesToFeishuPlainText(lines) {
+      return lines.map(line => {
+        if (line.plain) return line.text;
+        const format = lineFormat(line);
+        return `${"　".repeat(format.level * 2)}${format.text}`;
+      }).join("\n").trim();
+    }
+
+    function linesToHtml(lines) {
+      return linesToListHtml(lines);
+    }
+
+    function linesToClipboardHtml(lines) {
+      return `<!doctype html><html><head><meta charset="utf-8"></head><body><!--StartFragment--><div style="font-family:Microsoft YaHei,PingFang SC,Arial,sans-serif;font-size:14px;color:#172033;">${linesToListHtml(lines)}</div><!--EndFragment--></body></html>`;
+    }
+
+    function stripListMarker(text, level) {
+      if (level === 0) return text.replace(/^\d+[.、．]\s*/, "");
+      if (level === 1) return text.replace(/^[a-z]+\.\s*/i, "");
+      return text.replace(/^[ivxlcdm]+\.\s*/i, "");
+    }
+
+    function listStyle(level) {
+      const type = level === 0 ? "decimal" : level === 1 ? "lower-alpha" : "lower-roman";
+      const padding = level === 0 ? 28 : 30;
+      return `margin:0;padding-left:${padding}px;list-style-type:${type};`;
+    }
+
+    function listItemStyle(line) {
+      return "margin:0 0 4px 0;padding-left:4px;line-height:1.7;color:#2563eb;";
+    }
+
+    function listContentHtml(line, content) {
+      if (line.bold) {
+        return `<strong style="color:#172033;font-weight:bold;">${content}</strong>`;
+      }
+      return `<span style="color:#172033;font-weight:normal;">${content}</span>`;
+    }
+
+    function plainLineHtml(line) {
+      const text = escapeHtml(line.text) || "&nbsp;";
+      const html = text.replace(/^(【[^】]+】)/, '<strong style="font-weight:bold;">$1</strong>');
+      return `<div style="line-height:1.7;margin:0 0 2px 0;color:#172033;font-weight:normal;">${html}</div>`;
+    }
+
+    function linesToListHtml(lines) {
+      if (!lines.length) return "";
+
+      let html = "";
+      let startIndex = 0;
+
+      while (startIndex < lines.length && lines[startIndex].plain) {
+        html += plainLineHtml(lines[startIndex]);
+        startIndex++;
+      }
+
+      if (startIndex < lines.length && lineFormat(lines[startIndex]).level === 0 && !/^\d+[.、．]\s*/.test(lineFormat(lines[startIndex]).text)) {
+        html += `<div style="line-height:1.7;margin:0 0 2px 0;"><strong style="font-weight:bold;">${escapeHtml(lineFormat(lines[startIndex]).text)}</strong></div>`;
+        startIndex++;
+      }
+
+      let currentLevel = -1;
+      for (let i = startIndex; i < lines.length; i++) {
+        const line = lines[i];
+        const format = lineFormat(line);
+        const level = format.level;
+        const content = escapeHtml(stripListMarker(format.text, level)) || "&nbsp;";
+
+        while (currentLevel > level) {
+          html += "</li></ol>";
+          currentLevel--;
+        }
+
+        if (currentLevel === level && currentLevel >= 0) {
+          html += "</li>";
+        }
+
+        while (currentLevel < level) {
+          currentLevel++;
+          html += `<ol style="${listStyle(currentLevel)}">`;
+        }
+
+        html += `<li style="${listItemStyle(line)}">${listContentHtml(line, content)}`;
+      }
+
+      while (currentLevel >= 0) {
+        html += "</li></ol>";
+        currentLevel--;
+      }
+
+      return html;
+    }
+
+    function normalizeDataAnalysisTask(text) {
+      let task = cleanCell(text)
+        .replace(/^\d+\s*[、.．]\s*/, "")
+        .replace(/完成([A-Za-z0-9_-]+)的/g, "完成$1项目")
+        .replace(/[。；;]\s*$/, "");
+      task = task.replace(/^(完成[A-Za-z0-9_-]+项目)(.+?)打(.+)$/, "$1$2车辆数据的$3");
+      return task;
+    }
+
+    function normalizeDateText(text) {
+      const value = cleanCell(text);
+      if (!value) return "";
+      if (/号$|日$/.test(value)) return value;
+      return `${value}号`;
+    }
+
+    function generateDataAnalysisReport() {
+      const dateText = normalizeDateText(analysisDateEl.value);
+      const project = cleanCell(analysisProjectEl.value);
+      const vehicles = cleanCell(analysisVehiclesEl.value);
+      const tags = cleanCell(analysisTagsEl.value);
+      let tasks = [];
+
+      if (dateText) {
+        tasks.push(`完成${dateText}的全国泛化数据查核`);
+      }
+
+      if (project && vehicles) {
+        const tagText = tags || "安全接管tag、效率接管tag、领航接管tag、违规接管tag";
+        tasks.push(`完成${project}项目${vehicles}车辆数据的${tagText}`);
+      }
+
+      if (!tasks.length && inputEl.value.trim()) {
+        tasks = inputEl.value
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .split("\n")
+          .map(normalizeDataAnalysisTask)
+          .filter(Boolean);
+      }
+
+      if (!tasks.length) {
+        outputEl.textContent = "";
+        outputEl.dataset.plainText = "";
+        currentReportLines = [];
+        statusEl.textContent = "请先填写几号、项目名、城市和车辆。";
+        return "";
+      }
+
+      const lines = tasks.map((task, index) => ({
+        text: `${index + 1}、${task}。`,
+        bold: false
+      }));
+      const report = linesToPlainText(lines);
+      currentReportLines = lines;
+      outputEl.dataset.plainText = report;
+      outputEl.innerHTML = linesToHtml(lines);
+      pulseOutput();
+      statusEl.textContent = `已识别 ${tasks.length} 条数据分析任务，日报已生成。`;
+      return report;
+    }
+
+    function generateReport() {
+      const template = templates[templateSelectEl.value] || templates.truck;
+      if (template.type === "dataAnalysis") {
+        return generateDataAnalysisReport();
+      }
+
+      const rawRows = parseDelimited(inputEl.value);
+      const infoLines = templateSelectEl.value === "truck" ? buildExecutionInfo(rawRows) : [];
+      const rows = stripHeader(extractKpiRows(rawRows));
+      if (!rows.length) {
+        outputEl.textContent = "";
+        outputEl.dataset.plainText = "";
+        currentReportLines = [];
+        statusEl.textContent = "请先粘贴两列数据。";
+        return "";
+      }
+
+      const lines = [
+        ...infoLines,
+        { text: template.title, bold: true }
+      ];
+      let number = 1;
+
+      template.topMetrics.forEach(item => {
+        pushTopMetric(lines, rows, item, number);
+        number++;
+      });
+
+      template.groupedSections.forEach(section => {
+        pushLine(lines, `${number}. ${section.label}`, true);
+        section.metrics.forEach((item, metricIndex) => {
+          pushGroupedMetric(lines, rows, item, metricIndex);
+        });
+        number++;
+      });
+
+      const report = linesToPlainText(lines);
+      currentReportLines = lines;
+      outputEl.dataset.plainText = report;
+      outputEl.innerHTML = linesToHtml(lines);
+      pulseOutput();
+      statusEl.textContent = `已识别 ${rows.length} 行数据，日报已生成。`;
+      return report;
+    }
+
+    async function copyReport() {
+      const report = outputEl.dataset.plainText || generateReport();
+      if (!report) return;
+
+      try {
+        const lines = currentReportLines.length ? currentReportLines : [{ text: report, bold: false }];
+        if (navigator.clipboard.write && window.ClipboardItem) {
+          const html = linesToClipboardHtml(lines);
+          const plainText = linesToFeishuPlainText(lines);
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": new Blob([html], { type: "text/html" }),
+              "text/plain": new Blob([plainText], { type: "text/plain" })
+            })
+          ]);
+        } else {
+          await navigator.clipboard.writeText(linesToFeishuPlainText(lines));
+        }
+        statusEl.textContent = "日报已复制为飞书兼容富文本。";
+      } catch (err) {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(outputEl);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        statusEl.textContent = "浏览器限制了一键复制，已帮你选中结果，请按 Ctrl+C。";
+      }
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", generateReport);
+    document.getElementById("copyBtn").addEventListener("click", copyReport);
+    function pulseOutput() {
+      outputEl.animate(
+        [
+          { boxShadow: "inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 0 rgba(37, 99, 235, 0.22)" },
+          { boxShadow: "inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 6px rgba(37, 99, 235, 0.12)" },
+          { boxShadow: "inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 0 rgba(37, 99, 235, 0)" }
+        ],
+        { duration: 520, easing: "ease-out" }
+      );
+    }
+
+    function attachButtonRipples() {
+      document.querySelectorAll("button").forEach(button => {
+        button.addEventListener("click", event => {
+          const rect = button.getBoundingClientRect();
+          const size = Math.max(rect.width, rect.height);
+          const ripple = document.createElement("span");
+          ripple.className = "ripple";
+          ripple.style.width = `${size}px`;
+          ripple.style.height = `${size}px`;
+          ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+          ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+          button.appendChild(ripple);
+          ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+        });
+      });
+    }
+
+    function syncTemplateUi() {
+      const isDataAnalysis = templateSelectEl.value === "dataAnalysis";
+      dataAnalysisFormEl.classList.toggle("active", isDataAnalysis);
+      inputEl.style.display = isDataAnalysis ? "none" : "";
+    }
+
+    templateSelectEl.addEventListener("change", () => {
+      syncTemplateUi();
+      if (templateSelectEl.value === "dataAnalysis") {
+        generateReport();
+      } else if (inputEl.value.trim()) {
+        generateReport();
+      } else {
+        outputEl.textContent = "";
+        outputEl.dataset.plainText = "";
+        currentReportLines = [];
+        statusEl.textContent = `已切换为${templateSelectEl.options[templateSelectEl.selectedIndex].text}。`;
+      }
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      inputEl.value = "";
+      analysisDateEl.value = "";
+      analysisProjectEl.value = "";
+      analysisVehiclesEl.value = "";
+      analysisTagsEl.value = "安全接管tag、效率接管tag、领航接管tag、违规接管tag";
+      outputEl.textContent = "";
+      outputEl.dataset.plainText = "";
+      currentReportLines = [];
+      statusEl.textContent = "已清空。";
+      if (templateSelectEl.value === "dataAnalysis") {
+        analysisDateEl.focus();
+      } else {
+        inputEl.focus();
+      }
+    });
+
+    [analysisDateEl, analysisProjectEl, analysisVehiclesEl, analysisTagsEl].forEach(el => {
+      el.addEventListener("input", () => {
+        if (templateSelectEl.value === "dataAnalysis") {
+          generateReport();
+        }
+      });
+    });
+
+    syncTemplateUi();
+    attachButtonRipples();
+
+    inputEl.addEventListener("paste", () => {
+      setTimeout(generateReport, 0);
+    });
+  </script>
+</body>
+</html>
